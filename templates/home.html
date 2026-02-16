@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+  <section class="hero">
+    <div class="hero-left">
+      <h1>Welcome to the University News Portal</h1>
+      <p>All official university announcements, events and sports highlights in one place.</p>
+      <a class="btn primary" href="{{ url_for('login') }}">Explore Latest</a>
+    </div>
+    <div class="hero-right">
+      <div class="hero-image">Hero Image</div>
+    </div>
+  </section>
+
+  <section id="latest" class="latest-news">
+    <h2>Latest News</h2>
+    <div class="grid">
+      {% for post in posts.items %}
+        {% include "_component/post_card.html" %}
+      {% endfor %}
+    </div>
+    
+    <!-- Pagination -->
+    {% if posts.pages > 1 %}
+      <div class="pagination">
+        {% if posts.has_prev %}
+          <a href="{{ url_for('home', page=posts.prev_num) }}" class="btn btn-sm">← Previous</a>
+        {% endif %}
+        
+        <span class="pagination-info">Page {{ posts.page }} of {{ posts.pages }}</span>
+        
+        {% if posts.has_next %}
+          <a href="{{ url_for('home', page=posts.next_num) }}" class="btn btn-sm">Next →</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="memory-preview">
+    <h2>Memory Booth — Event Highlights</h2>
+    <div class="thumb-grid">
+      {% for img in gallery_preview %}
+        <div class="thumb">
+          <a href="{{ url_for('gallery') }}"><img src="{{ url_for('uploaded_file', filename=img.filename) }}" alt=""></a>
+        </div>
+      {% endfor %}
+    </div>
+    <a href="{{ url_for('gallery') }}" class="btn">View Gallery</a>
+  </section>
+{% endblock %}

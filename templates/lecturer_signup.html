@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="auth-container">
+    <div class="auth-wrapper">
+      <div class="auth-header">
+        <h1>Lecturer Sign Up</h1>
+        <p>Create your lecturer account</p>
+      </div>
+      
+      <form method="post" action="{{ url_for('lecturer_signup') }}" class="auth-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="full_name">Full Name</label>
+            <input type="text" id="full_name" name="full_name" required class="form-control" placeholder="Enter your full name">
+          </div>
+          
+          <div class="form-group">
+            <label for="email">Email Address</label>
+            <input type="email" id="email" name="email" required class="form-control" placeholder="your.email@university.edu">
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" required class="form-control" placeholder="Choose username (min 3 chars)" minlength="3">
+          </div>
+          
+          <div class="form-group">
+            <label for="employee_id">Employee ID</label>
+            <input type="text" id="employee_id" name="employee_id" required class="form-control" placeholder="e.g., EMP001">
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="department">Department</label>
+            <input type="text" id="department" name="department" required class="form-control" placeholder="e.g., Computer Science">
+          </div>
+          
+          <div class="form-group">
+            <label for="specialization">Specialization</label>
+            <input type="text" id="specialization" name="specialization" class="form-control" placeholder="e.g., Artificial Intelligence">
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="phone">Phone Number (Optional)</label>
+            <input type="tel" id="phone" name="phone" class="form-control" placeholder="Your phone number">
+          </div>
+          
+          <div class="form-group">
+            <label for="office_location">Office Location (Optional)</label>
+            <input type="text" id="office_location" name="office_location" class="form-control" placeholder="e.g., Building A, Room 201">
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required class="form-control" placeholder="At least 6 characters" minlength="6">
+          </div>
+          
+          <div class="form-group">
+            <label for="confirm_password">Confirm Password</label>
+            <input type="password" id="confirm_password" name="confirm_password" required class="form-control" placeholder="Re-enter your password">
+          </div>
+        </div>
+        
+        <button type="submit" class="btn btn-primary btn-block">Create Lecturer Account</button>
+      </form>
+      
+      <div class="auth-footer">
+        <p class="help-text">Already have an account? <a href="{{ url_for('login') }}" class="auth-link">Login here</a></p>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 600px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+{% endblock %}

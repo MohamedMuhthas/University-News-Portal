@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="auth-container">
+    <div class="auth-wrapper">
+      <div class="auth-header">
+        <h1>Create Account</h1>
+        <p>Select your account type to get started</p>
+      </div>
+      
+      <div class="signup-options">
+        <div class="signup-option">
+          <h3>👤 Student</h3>
+          <p>Browse announcements, view events and download photos from Memory Booth</p>
+          <a href="{{ url_for('student_signup') }}" class="btn btn-primary btn-block">Sign Up as Student</a>
+        </div>
+        
+        <div class="signup-option">
+          <h3>👨‍🏫 Lecturer</h3>
+          <p>Create announcements, manage posts and share event photos</p>
+          <a href="{{ url_for('lecturer_signup') }}" class="btn btn-primary btn-block">Sign Up as Lecturer</a>
+        </div>
+      </div>
+      
+      <div class="auth-footer">
+        <p class="help-text">Already have an account? <a href="{{ url_for('login') }}" class="auth-link">Login here</a></p>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .signup-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin: 2rem 0;
+    }
+
+    .signup-option {
+      background: #f8f9fa;
+      padding: 2rem;
+      border-radius: 10px;
+      text-align: center;
+      border: 2px solid #e9ecef;
+      transition: all 0.3s;
+    }
+
+    .signup-option:hover {
+      border-color: #e6e9ec;
+      box-shadow: 0 5px 15px rgba(17,17,17,0.06);
+    }
+
+    .signup-option h3 {
+      font-size: 1.5rem;
+      margin-bottom: 1rem;
+      color: #333;
+    }
+
+    .signup-option p {
+      color: #666;
+      margin-bottom: 1.5rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 600px) {
+      .signup-options {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+{% endblock %}

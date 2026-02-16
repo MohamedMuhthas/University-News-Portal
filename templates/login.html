@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="auth-container">
+    <div class="auth-wrapper">
+      <div class="auth-header">
+        <h1>Welcome Back</h1>
+        <p>Sign in to your account</p>
+      </div>
+      
+      <form method="post" action="{{ url_for('login') }}" class="auth-form">
+        <div class="form-group">
+          <label for="role">User Type</label>
+          <select id="role" name="role" required class="form-control">
+            <option value="">Select your role</option>
+            <option value="student">Student</option>
+            <option value="lecturer">Lecturer</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" required class="form-control" placeholder="Enter your username">
+        </div>
+        
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" required class="form-control" placeholder="Enter your password">
+        </div>
+        
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+      </form>
+      
+      <div class="auth-footer">
+        <p class="help-text">Don't have an account? Contact your administrator to create one.</p>
+        <p class="help-text">Forgot password? <a href="#" class="auth-link">Contact IT support</a></p>
+      </div>
+    </div>
+  </div>
+{% endblock %}

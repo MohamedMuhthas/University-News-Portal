@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="container">
+    <h2>Edit Student</h2>
+    <form method="post" class="edit-student-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" name="full_name" value="{{ student.full_name }}" required class="form-control">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" name="email" value="{{ student.email }}" required class="form-control">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" name="username" value="{{ student.username }}" required class="form-control">
+        </div>
+        <div class="form-group">
+          <label>Roll Number</label>
+          <input type="text" name="roll_number" value="{{ student.roll_number }}" required class="form-control">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Department</label>
+          <input type="text" name="department" value="{{ student.department }}" required class="form-control">
+        </div>
+        <div class="form-group">
+          <label>Semester</label>
+          <input type="number" name="semester" value="{{ student.semester or '' }}" class="form-control" min="1" max="12">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="tel" name="phone" value="{{ student.phone or '' }}" class="form-control">
+        </div>
+      </div>
+
+      <div style="margin-top:1rem;">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <a href="{{ url_for('manage_students') }}" class="btn">Cancel</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

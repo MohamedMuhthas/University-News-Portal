@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+  <section class="category-header">
+    <h1>{{ category }}</h1>
+    <p>Latest updates and announcements in {{ category }}</p>
+    <div class="filters">
+      <a class="filter">All</a>
+      <a class="filter active">Latest</a>
+      <a class="filter">Popular</a>
+    </div>
+  </section>
+
+  <section class="category-grid">
+    <div class="grid">
+      {% for post in posts.items %}
+        {% include "_component/post_card.html" %}
+      {% else %}
+        <p>No posts found.</p>
+      {% endfor %}
+    </div>
+    
+    <!-- Pagination -->
+    {% if posts and posts.pages > 1 %}
+      <div class="pagination">
+        {% if posts.has_prev %}
+          <a href="{{ url_for('category', cat=category.lower(), page=posts.prev_num) }}" class="btn btn-sm">← Previous</a>
+        {% endif %}
+        
+        <span class="pagination-info">Page {{ posts.page }} of {{ posts.pages }}</span>
+        
+        {% if posts.has_next %}
+          <a href="{{ url_for('category', cat=category.lower(), page=posts.next_num) }}" class="btn btn-sm">Next →</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="auth-card">
+    <h2>Admin Signup (Restricted)</h2>
+    <form method="post" action="{{ url_for('admin_signup') }}">
+      <label>Full Name</label>
+      <input name="full_name" required>
+      <label>Email</label>
+      <input name="email" type="email" required>
+      <label>Username</label>
+      <input name="username" required>
+      <label>Password</label>
+      <input name="password" type="password" required>
+      <label>Confirm Password</label>
+      <input name="confirm_password" type="password" required>
+      <label>Admin Access Code</label>
+      <input name="admin_code" required>
+      <button class="btn" type="submit">Create Admin</button>
+    </form>
+    <p class="note">Only authorized personnel with the admin code may create new admin accounts.</p>
+  </div>
+{% endblock %}

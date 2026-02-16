@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block content %}
+  <section class="gallery-header">
+    <h1>Memory Booth</h1>
+    <p>Browse photos from university events and celebrations</p>
+    
+    {% if current_user.is_authenticated and current_user.can_create_post() %}
+      <div class="upload-section">
+        <h3>Upload Event Photo</h3>
+        <form action="{{ url_for('upload_gallery') }}" method="post" enctype="multipart/form-data" class="upload-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Choose Photo</label>
+              <div class="file-input-wrapper">
+                <input type="file" id="gallery_image" name="image" accept="image/*" required class="file-input">
+                <label for="gallery_image" id="gallery_label" class="file-input-label">
+                  <span class="file-icon">🖼️</span>
+                  <span class="file-text">Click to choose or drag & drop</span>
+                </label>
+                <div style="margin-top:0.5rem; display:none;" id="gallery_preview_wrap">
+                  <img id="gallery_preview" src="" alt="Preview" style="width:100%; height:220px; object-fit:cover; border-radius:6px; display:block;" />
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Event Name</label>
+              <input type="text" name="event_name" placeholder="e.g., Annual Sports Meet 2025" class="form-control">
+            </div>
+            <div class="form-group">
+              <label>Caption</label>
+              <input type="text" name="caption" placeholder="Describe the moment..." class="form-control">
+            </div>
+            <div class="form-group">
+              <button type="submit" class="btn btn-primary">Upload Photo</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="gallery-grid">
+    {% if images and images.items %}
+      {% for img in images.items %}
+        <div class="gallery-item">
+          <a href="{{ url_for('uploaded_file', filename=img.filename) }}" target="_blank">
+            <img src="{{ url_for('uploaded_file', filename=img.filename) }}" 
+                 alt="{{ img.caption or 'Event photo' }}"
+                 loading="lazy">
+          </a>
+          <div class="gallery-info">
+            {% if img.event_name %}
+              <h4>{{ img.event_name }}</h4>
+            {% endif %}
+            {% if img.caption %}
+              <p>{{ img.caption }}</p>
+            {% endif %}
+            <small>📅 {{ img.uploaded_at.strftime('%b %d, %Y') }}</small>
+            {% if current_user.is_authenticated and current_user.role in ['student','lecturer','admin'] %}
+              <div class="gallery-actions">
+                <a href="{{ url_for('download_image', image_id=img.id) }}" class="btn btn-sm" download>⬇️ Download</a>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+      
+      <!-- Pagination -->
+      {% if images.pages > 1 %}
+        <div class="pagination" style="grid-column: 1 / -1; margin-top: 2rem;">
+          {% if images.has_prev %}
+            <a href="{{ url_for('gallery', page=images.prev_num) }}" class="btn btn-sm">← Previous</a>
+          {% endif %}
+          <span class="pagination-info">Page {{ images.page }} of {{ images.pages }}</span>
+          {% if images.has_next %}
+            <a href="{{ url_for('gallery', page=images.next_num) }}" class="btn btn-sm">Next →</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <h3>No photos yet</h3>
+        <p>Be the first to share a memory!</p>
+      </div>
+    {% endif %}
+  </section>
+  <script>
+    (function(){
+      const input = document.getElementById('gallery_image');
+      const preview = document.getElementById('gallery_preview');
+      const wrap = document.getElementById('gallery_preview_wrap');
+      const label = document.getElementById('gallery_label');
+      if(!input) return;
+      input.addEventListener('change', function(e){
+        const f = e.target.files && e.target.files[0];
+        if(!f){ if(wrap) wrap.style.display='none'; if(label) label.style.display='flex'; return; }
+        const r = new FileReader();
+        r.onload = function(ev){ preview.src = ev.target.result; wrap.style.display='block'; if(label) label.style.display='none'; };
+        r.readAsDataURL(f);
+      });
+    })();
+  </script>
+{% endblock %}

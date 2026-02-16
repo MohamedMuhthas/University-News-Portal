@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="post-create-container">
+    <div class="post-create-wrapper">
+      <div class="post-create-header">
+        <h1>Create New Post</h1>
+        <p>Share news and announcements with the university community</p>
+      </div>
+      
+      <form method="post" enctype="multipart/form-data" class="post-form">
+        <div class="form-section">
+          <h3 class="section-title">Post Information</h3>
+          
+          <div class="form-group">
+            <label for="title">Post Title</label>
+            <input type="text" id="title" name="title" required class="form-control" 
+                   placeholder="Enter an engaging title for your post" maxlength="255">
+            <small class="form-hint">Make it clear and descriptive (max 255 characters)</small>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label for="category">Category</label>
+              <select id="category" name="category" required class="form-control">
+                <option value="">-- Select a category --</option>
+                <option value="Education">Education</option>
+                <option value="Sports">Sports</option>
+                <option value="Events">Events</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-section">
+          <h3 class="section-title">Cover Image</h3>
+          
+          <div class="form-group">
+            <label for="cover_image">Upload Cover Image</label>
+            <div class="file-input-wrapper">
+              <input type="file" id="cover_image" name="cover_image" accept="image/*" class="file-input">
+              <label for="cover_image" id="cover_label" class="file-input-label">
+                <span class="file-icon">🖼️</span>
+                <span class="file-text">Click to upload or drag & drop</span>
+                <span class="file-hint">PNG, JPG, GIF, WebP (Max 16MB)</span>
+              </label>
+              <div class="upload-preview" id="cover_preview_wrap" style="margin-top:0.75rem; display:none;">
+                <img id="cover_preview" src="" alt="Cover preview" style="width:100%; height:220px; object-fit:cover; border-radius:8px; display:block;" />
+                <div style="margin-top:0.5rem; display:flex; gap:0.5rem;">
+                  <button type="button" id="cover_clear" class="btn btn-secondary">Delete</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-section">
+          <h3 class="section-title">Content</h3>
+          
+          <div class="form-group">
+            <label for="content">Post Content</label>
+            <textarea id="content" name="content" required class="form-control textarea-control" 
+                      placeholder="Write your post content here... Be descriptive and engaging!" rows="12"></textarea>
+            <small class="form-hint">Write compelling content to engage your audience</small>
+          </div>
+        </div>
+        
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-lg">
+            <span>Publish Post</span>
+          </button>
+          <a href="{{ url_for('home') }}" class="btn btn-secondary btn-lg">
+            <span>Cancel</span>
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+    <script>
+      (function(){
+        const input = document.getElementById('cover_image');
+        const preview = document.getElementById('cover_preview');
+        const previewWrap = document.getElementById('cover_preview_wrap');
+        const label = document.getElementById('cover_label');
+        const clearBtn = document.getElementById('cover_clear');
+        if(!input) return;
+        function showPreview(src){
+          preview.src = src;
+          previewWrap.style.display = 'block';
+          if(label) label.style.display = 'none';
+        }
+        function clearPreview(){
+          input.value = '';
+          preview.src = '';
+          previewWrap.style.display = 'none';
+          if(label) label.style.display = 'flex';
+        }
+        input.addEventListener('change', function(e){
+          const file = e.target.files && e.target.files[0];
+          if(!file) { clearPreview(); return; }
+          const reader = new FileReader();
+          reader.onload = function(ev){ showPreview(ev.target.result); };
+          reader.readAsDataURL(file);
+        });
+        if(clearBtn){ clearBtn.addEventListener('click', function(){ clearPreview(); }); }
+      })();
+    </script>
+{% endblock %}

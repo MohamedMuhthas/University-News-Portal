@@ -1,0 +1,12 @@
+<div class="post-card">
+  {% if post.cover_image %}
+    <div class="card-image"><img src="{{ url_for('uploaded_file', filename=post.cover_image) }}" alt=""></div>
+  {% else %}
+    <div class="card-image placeholder"></div>
+  {% endif %}
+  <div class="card-body">
+    <span class="tag">{{ post.category }}</span>
+    <h3 class="card-title"><a href="{{ url_for('post_detail', post_id=post.id) }}">{{ post.title }}</a></h3>
+    <p class="meta">{{ post.date_posted.strftime('%b %d, %Y') }} • {{ post.author.username }}</p>
+  </div>
+</div>
