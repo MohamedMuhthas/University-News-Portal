@@ -2,6 +2,9 @@
 {% block content %}
   <div class="auth-container">
     <div class="auth-wrapper">
+      <div class="auth-brand">
+        <img src="{{ url_for('static', filename='images/university-logo.svg') }}" alt="University logo" class="auth-brand-logo">
+      </div>
       <div class="auth-header">
         <h1>Welcome Back</h1>
         <p>Sign in to your account</p>
@@ -13,6 +16,7 @@
           <select id="role" name="role" required class="form-control">
             <option value="">Select your role</option>
             <option value="student">Student</option>
+            <option value="club_leader">Club Leader</option>
             <option value="lecturer">Lecturer</option>
           </select>
         </div>

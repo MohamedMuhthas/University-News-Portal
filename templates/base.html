@@ -16,7 +16,9 @@
     <div class="container header-container">
       <div class="header-top">
         <div class="brand">
-          <a href="{{ url_for('home') }}">University News</a>
+          <a href="{{ url_for('home') }}" class="brand-logo-link" aria-label="University News home">
+            <img src="{{ url_for('static', filename='images/university-logo.svg') }}" alt="University logo" class="brand-logo-image">
+          </a>
         </div>
         <div class="header-right">
           <div class="search-bar">
@@ -30,12 +32,18 @@
               <span class="user-greeting">{{ current_user.username }}</span>
               {% if current_user.role == 'lecturer' %}
                 <a href="{{ url_for('manage_students') }}" class="btn btn-sm">Manage Students</a>
-              {% endif %}
-              {% if current_user.can_create_post() %}
-                <a href="{{ url_for('create_post') }}" class="btn btn-sm">Create Post</a>
+                <a href="{{ url_for('manage_clubs') }}" class="btn btn-sm">Manage Clubs</a>
               {% endif %}
               {% if current_user.is_admin() %}
                 <a href="{{ url_for('manage_users') }}" class="btn btn-sm">Manage Users</a>
+                <a href="{{ url_for('manage_clubs') }}" class="btn btn-sm">Manage Clubs</a>
+                <a href="{{ url_for('hero_banner') }}" class="btn btn-sm">Hero Banner</a>
+              {% endif %}
+              {% if current_user.role in ['student', 'club_leader'] %}
+                <a href="{{ url_for('change_student_password') }}" class="btn btn-sm">Change Password</a>
+              {% endif %}
+              {% if current_user.can_create_post() %}
+                <a href="{{ url_for('create_post') }}" class="btn btn-sm">Create Post</a>
               {% endif %}
               <a href="{{ url_for('logout') }}" class="btn btn-sm btn-logout">Logout</a>
             {% else %}
@@ -49,6 +57,7 @@
         <a href="{{ url_for('category', cat='education') }}">Education</a>
         <a href="{{ url_for('category', cat='sports') }}">Sports</a>
         <a href="{{ url_for('category', cat='events') }}">Events</a>
+        <a href="{{ url_for('clubs_page') }}">Clubs</a>
         <a href="{{ url_for('gallery') }}">Memory Booth</a>
       </nav>
     </div>
@@ -84,6 +93,7 @@
           <a href="{{ url_for('home') }}">Home</a>
           <a href="{{ url_for('category', cat='education') }}">Education</a>
           <a href="{{ url_for('category', cat='sports') }}">Sports</a>
+          <a href="{{ url_for('clubs_page') }}">Clubs</a>
           <a href="{{ url_for('gallery') }}">Memory Booth</a>
         </div>
         <div>

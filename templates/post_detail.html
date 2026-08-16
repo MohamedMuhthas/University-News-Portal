@@ -19,7 +19,7 @@
       {% endif %}
       
       <div class="post-content">
-        {{ post.content | safe }}
+        {{ render_linked_text(post.content) | safe }}
       </div>
 
       <!-- Delete Button (only for author) -->

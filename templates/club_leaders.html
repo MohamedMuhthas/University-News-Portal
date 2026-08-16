@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="club-leaders-page">
+  <div class="page-intro">
+    <p class="eyebrow">Student leadership</p>
+    <h1>Club Leaders</h1>
+    <p>View the leaders assigned to each university club and their contact details.</p>
+  </div>
+
+  <div class="club-grid">
+    {% for club in clubs %}
+      {% set leader = club.get_leader() %}
+      <article class="club-card">
+        <div class="club-meta">
+          <span class="tag">{{ club.name }}</span>
+        </div>
+        <h3>{{ club.name }}</h3>
+        <p>{{ club.description[:200] }}{% if club.description|length > 200 %}...{% endif %}</p>
+        {% if leader %}
+          <div class="leader-box">
+            <strong>Leader:</strong> {{ leader.full_name or leader.username }}
+            <br>
+            <strong>Role:</strong> {{ club.leader_role|title }}
+            <br>
+            <strong>Email:</strong> {{ leader.email or 'Not provided' }}
+          </div>
+        {% else %}
+          <p>No leader assigned yet.</p>
+        {% endif %}
+        <a href="{{ url_for('club_detail', slug=club.slug) }}" class="btn btn-sm">View Club</a>
+      </article>
+    {% else %}
+      <div class="empty-state">
+        <h3>No clubs available.</h3>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

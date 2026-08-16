@@ -1,33 +1,100 @@
 {% extends "base.html" %}
 {% block content %}
-  <section class="hero">
-    <div class="hero-left">
-      <h1>Welcome to the University News Portal</h1>
-      <p>All official university announcements, events and sports highlights in one place.</p>
-      <a class="btn primary" href="{{ url_for('login') }}">Explore Latest</a>
+  {% if hero_banner %}
+    <section class="hero" style="{% if hero_banner.image %}background-image: linear-gradient(rgba(17,17,17,0.45), rgba(17,17,17,0.7)), url('{{ url_for('uploaded_file', filename=hero_banner.image) }}'); background-size: cover; background-position: center;{% endif %}">
+      <div class="hero-left">
+        <span class="hero-tag">Campus spotlight</span>
+        <h1>{{ hero_banner.title }}</h1>
+        <p>{{ hero_banner.subtitle }}</p>
+        <a class="btn primary" href="{{ hero_banner.button_link if hero_banner.button_link else url_for('events_day') }}">{{ hero_banner.button_text or 'Explore' }}</a>
+      </div>
+      <div class="hero-right">
+        <a href="{{ url_for('featured_hero') }}" class="hero-image-link" aria-label="Open featured hero image">
+          <div class="hero-image-box">
+            <div class="mini-stat">
+              <strong>{{ posts.total or 0 }}</strong>
+              <span>News stories</span>
+            </div>
+            <div class="mini-stat">
+              <strong>{{ gallery_preview|length }}</strong>
+              <span>Event highlights</span>
+            </div>
+          </div>
+        </a>
+      </div>
+    </section>
+  {% else %}
+    <section class="hero">
+      <div class="hero-left">
+        <h1>Welcome to the University News Portal</h1>
+        <p>All official university announcements, events and sports highlights in one place.</p>
+        <a class="btn primary" href="{{ url_for('events_day') }}">Explore Latest</a>
+      </div>
+      <div class="hero-right">
+        <a href="{{ url_for('featured_hero') }}" class="hero-image-link" aria-label="Open featured hero image">
+          <div class="hero-image">Hero Image</div>
+        </a>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="featured-announcements">
+    <div class="announcement-banner">
+      <div>
+        <p class="eyebrow dark">Featured announcements</p>
+        <h2>Campus highlights, deadlines, and major university updates</h2>
+      </div>
+      <a href="{{ url_for('events_day') }}" class="btn btn-sm">View schedule</a>
     </div>
-    <div class="hero-right">
-      <div class="hero-image">Hero Image</div>
+  </section>
+
+  <section class="brand-showcase">
+    <div class="brand-card hero-brand-card">
+      <img src="{{ url_for('static', filename='images/university-logo.svg') }}" alt="University logo" class="brand-logo-image large-brand-logo">
+    </div>
+    <div class="feature-card cta-card">
+      <span class="feature-icon">🎓</span>
+      <div>
+        <h3>Academic Updates</h3>
+        <p>Official notices, admissions, and university highlights.</p>
+      </div>
+    </div>
+    <div class="feature-card cta-card">
+      <span class="feature-icon">🏆</span>
+      <div>
+        <h3>Sports & Achievements</h3>
+        <p>Track competitions, wins, and student milestones.</p>
+      </div>
+    </div>
+    <div class="feature-card cta-card">
+      <span class="feature-icon">🤝</span>
+      <div>
+        <h3>Clubs & Communities</h3>
+        <p>Explore student networks, leadership, and initiatives.</p>
+      </div>
     </div>
   </section>
 
   <section id="latest" class="latest-news">
-    <h2>Latest News</h2>
+    <div class="section-header">
+      <div>
+        <p class="eyebrow dark">Latest updates</p>
+        <h2>News & announcements</h2>
+      </div>
+      <a href="{{ url_for('category', cat='events') }}" class="btn btn-sm">View all events</a>
+    </div>
     <div class="grid">
       {% for post in posts.items %}
         {% include "_component/post_card.html" %}
       {% endfor %}
     </div>
     
-    <!-- Pagination -->
     {% if posts.pages > 1 %}
       <div class="pagination">
         {% if posts.has_prev %}
           <a href="{{ url_for('home', page=posts.prev_num) }}" class="btn btn-sm">← Previous</a>
         {% endif %}
-        
         <span class="pagination-info">Page {{ posts.page }} of {{ posts.pages }}</span>
-        
         {% if posts.has_next %}
           <a href="{{ url_for('home', page=posts.next_num) }}" class="btn btn-sm">Next →</a>
         {% endif %}
@@ -36,7 +103,13 @@
   </section>
 
   <section class="memory-preview">
-    <h2>Memory Booth — Event Highlights</h2>
+    <div class="section-header">
+      <div>
+        <p class="eyebrow dark">Campus life</p>
+        <h2>Memory Booth — event highlights</h2>
+      </div>
+      <a href="{{ url_for('gallery') }}" class="btn btn-sm">Open gallery</a>
+    </div>
     <div class="thumb-grid">
       {% for img in gallery_preview %}
         <div class="thumb">
@@ -44,6 +117,5 @@
         </div>
       {% endfor %}
     </div>
-    <a href="{{ url_for('gallery') }}" class="btn">View Gallery</a>
   </section>
 {% endblock %}

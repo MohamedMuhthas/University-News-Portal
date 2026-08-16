@@ -3,6 +3,23 @@
   <section class="gallery-header">
     <h1>Memory Booth</h1>
     <p>Browse photos from university events and celebrations</p>
+
+    {% if current_user.is_authenticated and current_user.role in ['lecturer', 'admin'] %}
+      <div class="gallery-tools" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin:1rem 0 2rem;">
+        <a href="{{ url_for('create_gallery_folder') }}" class="btn">Create Folder</a>
+      </div>
+    {% endif %}
+
+    {% if folders %}
+      <div class="folder-list" style="margin:1rem 0 2rem; display:flex; flex-wrap:wrap; gap:1rem;">
+        {% for folder in folders %}
+          <a href="{{ url_for('gallery_folder', folder_id=folder.id) }}" class="folder-card" style="display:block; min-width:220px; border:1px solid #dfe6ee; border-radius:12px; padding:1rem; background:#fff; color:#113a5a; text-decoration:none;">
+            <strong>{{ folder.name }}</strong>
+            <p>{{ folder.description or 'Event memory folder' }}</p>
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
     
     {% if current_user.is_authenticated and current_user.can_create_post() %}
       <div class="upload-section">
@@ -56,9 +73,14 @@
               <p>{{ img.caption }}</p>
             {% endif %}
             <small>📅 {{ img.uploaded_at.strftime('%b %d, %Y') }}</small>
-            {% if current_user.is_authenticated and current_user.role in ['student','lecturer','admin'] %}
+            {% if current_user.is_authenticated and current_user.role in ['student','club_leader','lecturer','admin'] %}
               <div class="gallery-actions">
                 <a href="{{ url_for('download_image', image_id=img.id) }}" class="btn btn-sm" download>⬇️ Download</a>
+                {% if current_user.role in ['lecturer', 'admin'] %}
+                  <form action="{{ url_for('delete_gallery_image', image_id=img.id) }}" method="post" onsubmit="return confirm('Delete this photo?')">
+                    <button type="submit" class="btn btn-sm btn-danger">🗑 Delete Photo</button>
+                  </form>
+                {% endif %}
               </div>
             {% endif %}
           </div>

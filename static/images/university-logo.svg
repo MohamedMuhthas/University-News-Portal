@@ -1,0 +1,17 @@
+<svg width="240" height="80" viewBox="0 0 240 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="240" height="80" rx="18" fill="url(#paint0_linear_1_2)"/>
+  <rect x="10" y="10" width="60" height="60" rx="15" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.35)"/>
+  <path d="M30 22.5L49 30.5L30 38.5L11 30.5L30 22.5Z" fill="#E0F2FE"/>
+  <path d="M15 33.5H45V48.5C45 50.7 42.8 52.5 40 52.5H20C17.2 52.5 15 50.7 15 48.5V33.5Z" fill="#F8FAFC"/>
+  <path d="M30 18V52" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M19 28.5H41" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M19 42.5H41" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>
+  <text x="86" y="34" fill="white" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700">UNIVERSITY</text>
+  <text x="86" y="57" fill="#DDEAFE" font-family="Arial, Helvetica, sans-serif" font-size="12" letter-spacing="2.4">NEWS PORTAL</text>
+  <defs>
+    <linearGradient id="paint0_linear_1_2" x1="0" y1="0" x2="240" y2="80" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0F172A"/>
+      <stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+</svg>

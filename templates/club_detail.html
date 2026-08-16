@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="club-detail">
+  <div class="club-header">
+    <p class="eyebrow">Club profile</p>
+    <h1>{{ club.name }}</h1>
+    <p>{{ club.description }}</p>
+  </div>
+
+  <div class="club-panel">
+    <div>
+      <h3>Membership Details</h3>
+      <p>{{ club.membership_details or 'All students are welcome to join and participate.' }}</p>
+    </div>
+    <div>
+      <h3>Club Leader</h3>
+      <p>{{ club.get_leader().full_name if club.get_leader() else 'Leadership not assigned' }}</p>
+    </div>
+  </div>
+
+  <div class="club-posts">
+    <h2>Club Updates</h2>
+    {% for post in posts %}
+      <article class="club-post-card">
+        <div class="club-post-meta">
+          <span class="tag">{{ post.post_type|title }}</span>
+          <span>{{ post.created_at.strftime('%b %d, %Y') }}</span>
+        </div>
+        <h3>{{ post.title }}</h3>
+        <p>{{ render_linked_text(post.content) | safe }}</p>
+        {% if post.event_date %}
+          <small>Event date: {{ post.event_date.strftime('%b %d, %Y') }}</small>
+        {% endif %}
+      </article>
+    {% else %}
+      <div class="empty-state-box">
+        <p>No posts published yet for this club.</p>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

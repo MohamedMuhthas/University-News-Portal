@@ -2,11 +2,12 @@ import os
 import pymysql
 pymysql.install_as_MySQLdb()
 from flask import Flask, render_template, request, redirect, url_for, flash, send_from_directory, abort
+from markupsafe import Markup
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from config import Config
-from model import db, Post, GalleryImage, Student, Lecturer
+from model import db, Post, GalleryImage, GalleryFolder, GalleryFolderImage, Student, Lecturer, Club, ClubPost, HeroBanner
 from datetime import datetime
 
 app = Flask(__name__)
@@ -24,6 +25,18 @@ ALLOWED_EXTENSIONS = app.config['ALLOWED_EXTENSIONS']
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+def render_linked_text(text):
+    """Convert plain URLs in text to clickable links."""
+    if not text:
+        return ''
+    import re
+    pattern = r'https?://\S+|www\.\S+'
+    replaced = re.sub(pattern, lambda m: f'<a href="{m.group(0)}" target="_blank" rel="noopener noreferrer">{m.group(0)}</a>', text)
+    return replaced.replace('\n', '<br>')
+
+app.jinja_env.globals['render_linked_text'] = render_linked_text
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -48,7 +61,8 @@ def home():
     page = request.args.get('page', 1, type=int)
     posts = Post.query.order_by(Post.date_posted.desc()).paginate(page=page, per_page=9)
     gallery_preview = GalleryImage.query.order_by(GalleryImage.uploaded_at.desc()).limit(4).all()
-    return render_template('home.html', posts=posts, gallery_preview=gallery_preview)
+    hero_banner = HeroBanner.query.filter_by(active=True).first()
+    return render_template('home.html', posts=posts, gallery_preview=gallery_preview, hero_banner=hero_banner)
 
 @app.route('/category/<string:cat>')
 @login_required
@@ -78,16 +92,80 @@ def post_detail(post_id):
 @login_required
 def gallery():
     """Memory Booth gallery page"""
+    folders = GalleryFolder.query.order_by(GalleryFolder.created_at.desc()).all()
     page = request.args.get('page', 1, type=int)
     images = GalleryImage.query.order_by(GalleryImage.uploaded_at.desc()).paginate(page=page, per_page=12)
-    return render_template('gallery.html', images=images)
+    return render_template('gallery.html', images=images, folders=folders)
+
+@app.route('/gallery/folder/<int:folder_id>')
+@login_required
+def gallery_folder(folder_id):
+    """View a gallery folder with multiple event photos."""
+    folder = GalleryFolder.query.get_or_404(folder_id)
+    images = GalleryFolderImage.query.filter_by(folder_id=folder.id).order_by(GalleryFolderImage.uploaded_at.desc()).all()
+    return render_template('gallery_folder.html', folder=folder, images=images)
+
+@app.route('/gallery/folder/create', methods=['GET', 'POST'])
+@login_required
+def create_gallery_folder():
+    """Lecturers, admins, and club leaders can create event folders."""
+    if current_user.role not in ['lecturer', 'admin', 'club_leader']:
+        abort(403)
+
+    if request.method == 'POST':
+        name = request.form.get('name', '').strip()
+        description = request.form.get('description', '').strip()
+
+        if not name:
+            flash('Folder name is required.', 'danger')
+            return redirect(url_for('create_gallery_folder'))
+
+        folder = GalleryFolder(name=name, description=description, created_by=current_user.id)
+        db.session.add(folder)
+        db.session.commit()
+        flash('Gallery folder created successfully.', 'success')
+        return redirect(url_for('gallery'))
+
+    return render_template('gallery_folder_create.html')
+
+@app.route('/gallery/folder/<int:folder_id>/upload', methods=['POST'])
+@login_required
+def upload_gallery_folder_images(folder_id):
+    """Upload photos into a folder."""
+    if current_user.role not in ['lecturer', 'admin', 'club_leader']:
+        abort(403)
+
+    folder = GalleryFolder.query.get_or_404(folder_id)
+    files = request.files.getlist('images')
+    caption = request.form.get('caption', '').strip()
+
+    if not files:
+        flash('Please choose at least one image.', 'danger')
+        return redirect(url_for('gallery_folder', folder_id=folder.id))
+
+    for file in files:
+        if file and allowed_file(file.filename):
+            filename = secure_filename(file.filename)
+            timestamp = datetime.utcnow().strftime('%Y%m%d%H%M%S')
+            saved_name = f"{timestamp}_{filename}"
+            file.save(os.path.join(app.config['UPLOAD_FOLDER'], saved_name))
+            img = GalleryFolderImage(
+                folder_id=folder.id,
+                filename=saved_name,
+                caption=caption,
+                uploaded_by=current_user.id
+            )
+            db.session.add(img)
+
+    db.session.commit()
+    flash('Images uploaded to the folder successfully.', 'success')
+    return redirect(url_for('gallery_folder', folder_id=folder.id))
 
 @app.route('/download-image/<int:image_id>')
 @login_required
 def download_image(image_id):
     """Download gallery image for students"""
-    # Allow students and lecturers (and admins) to download images
-    if current_user.role not in ['student', 'lecturer', 'admin']:
+    if current_user.role not in ['student', 'club_leader', 'lecturer', 'admin']:
         abort(403)
     
     image = GalleryImage.query.get_or_404(image_id)
@@ -97,19 +175,120 @@ def download_image(image_id):
         as_attachment=True
     )
 
+@app.route('/gallery/image/<int:image_id>/delete', methods=['POST'])
+@login_required
+def delete_gallery_image(image_id):
+    """Lecturers/admins can delete uploaded gallery images."""
+    if current_user.role not in ['lecturer', 'admin']:
+        abort(403)
+
+    image = GalleryImage.query.get_or_404(image_id)
+    if image.filename:
+        image_path = os.path.join(app.config['UPLOAD_FOLDER'], image.filename)
+        if os.path.exists(image_path):
+            os.remove(image_path)
+
+    db.session.delete(image)
+    db.session.commit()
+    flash('Photo deleted successfully.', 'success')
+    return redirect(url_for('gallery'))
+
+@app.route('/gallery/folder/<int:folder_id>/image/<int:image_id>/delete', methods=['POST'])
+@login_required
+def delete_gallery_folder_image(folder_id, image_id):
+    """Lecturers/admins can delete images from a memory folder."""
+    if current_user.role not in ['lecturer', 'admin']:
+        abort(403)
+
+    folder = GalleryFolder.query.get_or_404(folder_id)
+    image = GalleryFolderImage.query.filter_by(id=image_id, folder_id=folder.id).first_or_404()
+    if image.filename:
+        image_path = os.path.join(app.config['UPLOAD_FOLDER'], image.filename)
+        if os.path.exists(image_path):
+            os.remove(image_path)
+
+    db.session.delete(image)
+    db.session.commit()
+    flash('Folder photo deleted successfully.', 'success')
+    return redirect(url_for('gallery_folder', folder_id=folder.id))
+
+@app.route('/featured-hero', methods=['GET', 'POST'])
+@login_required
+def featured_hero():
+    """Dedicated page for the homepage hero image. Lecturers/admins can upload a featured photo while students only view it."""
+    banner = HeroBanner.query.filter_by(active=True).first()
+
+    if request.method == 'POST':
+        if current_user.role not in ['lecturer', 'admin']:
+            abort(403)
+
+        file = request.files.get('image')
+        if not file or not allowed_file(file.filename):
+            flash('Please upload a valid image file.', 'danger')
+            return redirect(url_for('featured_hero'))
+
+        filename = secure_filename(file.filename)
+        timestamp = datetime.utcnow().strftime('%Y%m%d%H%M%S')
+        filename_saved = f"{timestamp}_{filename}"
+        file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename_saved))
+
+        if banner and banner.image:
+            old_path = os.path.join(app.config['UPLOAD_FOLDER'], banner.image)
+            if os.path.exists(old_path):
+                os.remove(old_path)
+            banner.image = filename_saved
+        else:
+            banner = HeroBanner(
+                title='Campus Spotlight',
+                subtitle='University highlights and exciting moments from campus life.',
+                image=filename_saved,
+                button_text='Explore',
+                button_link='/events-day',
+                created_by=current_user.id
+            )
+            db.session.add(banner)
+
+        db.session.commit()
+        flash('Featured hero image updated successfully.', 'success')
+        return redirect(url_for('featured_hero'))
+
+    return render_template('featured_hero.html', banner=banner)
+
 @app.route('/search')
 @login_required
 def search():
-    """Search posts by title or content"""
+    """Search main topics and matching content from news posts."""
     page = request.args.get('page', 1, type=int)
     q = request.args.get('q', '').strip()
     if q:
         posts = Post.query.filter(
-            (Post.title.ilike(f'%{q}%')) | (Post.content.ilike(f'%{q}%'))
+            (Post.title.ilike(f'%{q}%')) |
+            (Post.category.ilike(f'%{q}%')) |
+            (Post.content.ilike(f'%{q}%'))
         ).order_by(Post.date_posted.desc()).paginate(page=page, per_page=9)
     else:
         posts = Post.query.paginate(page=page, per_page=9)
     return render_template('category.html', posts=posts, category=f"Search results for '{q}'")
+
+@app.route('/events-day')
+def events_day():
+    """Display a day-based list of all upcoming events."""
+    today = datetime.utcnow().date()
+    event_posts = ClubPost.query.filter(ClubPost.event_date.isnot(None)).order_by(ClubPost.event_date.asc()).all()
+    return render_template('events_day.html', event_posts=event_posts, today=today)
+
+@app.route('/clubs')
+def clubs_page():
+    """Show all clubs with details and leader info."""
+    clubs = Club.query.order_by(Club.name.asc()).all()
+    return render_template('clubs.html', clubs=clubs)
+
+@app.route('/club/<string:slug>')
+def club_detail(slug):
+    """Public view for each club."""
+    club = Club.query.filter_by(slug=slug).first_or_404()
+    posts = ClubPost.query.filter_by(club_id=club.id).order_by(ClubPost.created_at.desc()).all()
+    return render_template('club_detail.html', club=club, posts=posts)
 
 @app.route('/uploads/<filename>')
 def uploaded_file(filename):
@@ -136,8 +315,8 @@ def login():
         user = None
         if selected_role == 'lecturer':
             user = Lecturer.query.filter_by(username=username).first()
-        elif selected_role == 'student':
-            user = Student.query.filter_by(username=username).first()
+        elif selected_role in ['student', 'club_leader']:
+            user = Student.query.filter_by(username=username, role=selected_role).first()
 
         if user and ( (hasattr(user, 'password') and user.password == password) or (hasattr(user, 'password_hash') and user.password_hash and check_password_hash(user.password_hash, password)) ):
             if user.role != selected_role:
@@ -149,8 +328,9 @@ def login():
 
             if user.role == 'lecturer':
                 return redirect(url_for('manage_students'))
-            else:
-                return redirect(url_for('home'))
+            if user.role == 'club_leader':
+                return redirect(url_for('manage_clubs'))
+            return redirect(url_for('home'))
         else:
             flash('Invalid username or password', 'danger')
     
@@ -167,55 +347,63 @@ def logout():
 @app.route('/lecturer/manage-students', methods=['GET', 'POST'])
 @login_required
 def manage_students():
-    """Lecturer page to create student accounts"""
+    """Lecturer page to create student or club leader accounts."""
     if current_user.role != 'lecturer':
         abort(403)
     
     if request.method == 'POST':
+        account_type = request.form.get('account_type', 'student')
         full_name = request.form.get('full_name', '').strip()
         email = request.form.get('email', '').strip()
         username = request.form.get('username', '').strip()
         password = request.form.get('password', '')
-        roll_number = request.form.get('roll_number', '').strip()
         department = request.form.get('department', '').strip()
-        semester = request.form.get('semester', '')
         phone = request.form.get('phone', '').strip()
-        
-        # Validation
-        if not all([full_name, email, username, password, roll_number, department]):
-            flash('Please fill all required fields!', 'danger')
-            return redirect(url_for('manage_students'))
-        
-        # Check username/email/roll uniqueness across students and lecturers
-        if Student.query.filter((Student.username == username) | (Student.email == email) | (Student.roll_number == roll_number)).first() or Lecturer.query.filter((Lecturer.username == username) | (Lecturer.email == email)).first():
+        roll_number = request.form.get('roll_number', '').strip()
+        semester = request.form.get('semester', '')
+
+        if account_type == 'club_leader':
+            required = [full_name, email, username, password, department]
+            if not all(required):
+                flash('Please fill all required club leader fields!', 'danger')
+                return redirect(url_for('manage_students'))
+        else:
+            required = [full_name, email, username, password, roll_number, department]
+            if not all(required):
+                flash('Please fill all required student fields!', 'danger')
+                return redirect(url_for('manage_students'))
+
+        existing = Student.query.filter((Student.username == username) | (Student.email == email)).first()
+        if account_type == 'student' and roll_number:
+            existing = existing or Student.query.filter_by(roll_number=roll_number).first()
+        if existing or Lecturer.query.filter((Lecturer.username == username) | (Lecturer.email == email)).first():
             flash('Username, email or roll number already exists!', 'danger')
             return redirect(url_for('manage_students'))
 
-        # Create new student (store visible password as requested and also store hash)
         hashed = generate_password_hash(password)
-        new_student = Student(
+        role = account_type if account_type == 'club_leader' else 'student'
+        new_account = Student(
             username=username,
             email=email,
             password=password,
             password_hash=hashed,
             full_name=full_name,
-            role='student',
-            roll_number=roll_number,
+            role=role,
+            roll_number=roll_number if account_type == 'student' else None,
             department=department,
-            semester=int(semester) if semester else None,
+            semester=int(semester) if account_type == 'student' and semester else None,
             phone=phone
         )
-        db.session.add(new_student)
+        db.session.add(new_account)
         db.session.commit()
 
-        flash(f'Student account created successfully! Username: {username}, Password: {password}', 'success')
+        label = 'Club leader' if account_type == 'club_leader' else 'Student'
+        flash(f'{label} account created successfully! Username: {username}, Password: {password}', 'success')
+        print(f"[Enrollment Email] To: {email} | Subject: Portal Enrollment Successful | Message: Welcome {full_name}, your userID is {username} and password is {password}.")
         return redirect(url_for('manage_students'))
     
-    # Get all students
-    students = Student.query.all()
+    students = Student.query.order_by(Student.full_name.asc()).all()
     return render_template('manage_students.html', students=students)
-    
-    return render_template('lecturer_signup.html')
 
 
 @app.route('/lecturer/edit-student/<int:student_id>', methods=['GET', 'POST'])
@@ -508,7 +696,6 @@ def edit_post(post_id):
 @login_required
 def upload_gallery():
     """Upload image to Memory Booth gallery"""
-    # Only lecturers and admins may upload gallery images
     if current_user.role not in ['lecturer', 'admin']:
         abort(403)
     file = request.files.get('image')
@@ -536,6 +723,258 @@ def upload_gallery():
     
     return redirect(url_for('gallery'))
 
+@app.route('/club/manage', methods=['GET', 'POST'])
+@login_required
+def manage_clubs():
+    """Lecturer, admin, or club leader can create and manage a club."""
+    if current_user.role not in ['lecturer', 'admin', 'club_leader']:
+        abort(403)
+
+    if request.method == 'POST':
+        action = request.form.get('action')
+
+        if action == 'create_club':
+            name = request.form.get('name', '').strip()
+            description = request.form.get('description', '').strip()
+            membership_details = request.form.get('membership_details', '').strip()
+            leader_id = request.form.get('leader_id', '').strip()
+            leader_role = request.form.get('leader_role', 'student')
+
+            if not name or not description:
+                flash('Club name and description are required.', 'danger')
+                return redirect(url_for('manage_clubs'))
+
+            if Club.query.filter_by(name=name).first():
+                flash('A club with this name already exists.', 'danger')
+                return redirect(url_for('manage_clubs'))
+
+            if current_user.role == 'club_leader':
+                leader = Student.query.filter_by(id=current_user.id, role='club_leader').first()
+                leader_role = 'student'
+            elif leader_role == 'student':
+                leader = Student.query.get(int(leader_id)) if leader_id else None
+            else:
+                leader = Lecturer.query.get(int(leader_id)) if leader_id else None
+
+            if not leader:
+                flash('Please select a valid club leader.', 'danger')
+                return redirect(url_for('manage_clubs'))
+
+            slug = name.lower().replace(' ', '-')
+            club = Club(
+                name=name,
+                slug=slug,
+                description=description,
+                membership_details=membership_details,
+                leader_id=leader.id,
+                leader_role=leader_role,
+                created_by=current_user.id
+            )
+            db.session.add(club)
+            db.session.commit()
+            flash('Club created successfully.', 'success')
+            return redirect(url_for('manage_clubs'))
+
+        elif action == 'create_leader':
+            leader_name = request.form.get('leader_name', '').strip()
+            leader_email = request.form.get('leader_email', '').strip()
+            leader_username = request.form.get('leader_username', '').strip()
+            leader_password = request.form.get('leader_password', '')
+            leader_role = request.form.get('leader_role', 'student')
+            club_id = request.form.get('club_id', type=int)
+
+            if not leader_name or not leader_email or not leader_username or not leader_password or not club_id:
+                flash('Please fill all club leader fields.', 'danger')
+                return redirect(url_for('manage_clubs'))
+
+            if leader_role == 'student':
+                existing = Student.query.filter((Student.username == leader_username) | (Student.email == leader_email)).first()
+                if existing:
+                    flash('Student leader account already exists.', 'danger')
+                    return redirect(url_for('manage_clubs'))
+                leader = Student(
+                    username=leader_username,
+                    email=leader_email,
+                    password=leader_password,
+                    password_hash=generate_password_hash(leader_password),
+                    full_name=leader_name,
+                    role='club_leader'
+                )
+            else:
+                existing = Lecturer.query.filter((Lecturer.username == leader_username) | (Lecturer.email == leader_email)).first()
+                if existing:
+                    flash('Lecturer leader account already exists.', 'danger')
+                    return redirect(url_for('manage_clubs'))
+                leader = Lecturer(
+                    username=leader_username,
+                    email=leader_email,
+                    password=leader_password,
+                    password_hash=generate_password_hash(leader_password),
+                    full_name=leader_name,
+                    role='lecturer',
+                    employee_id=f'CLUB{int(datetime.utcnow().timestamp())}'
+                )
+
+            db.session.add(leader)
+            db.session.flush()
+            club = Club.query.get_or_404(club_id)
+            club.leader_id = leader.id
+            club.leader_role = leader_role
+            db.session.commit()
+            flash('Club leader created and assigned successfully.', 'success')
+            return redirect(url_for('manage_clubs'))
+
+    club_leaders = []
+    for student in Student.query.filter_by(role='club_leader').order_by(Student.full_name.asc()).all():
+        club_leaders.append({'id': student.id, 'name': student.full_name or student.username, 'role': 'club_leader'})
+    for lecturer in Lecturer.query.order_by(Lecturer.full_name.asc()).all():
+        club_leaders.append({'id': lecturer.id, 'name': lecturer.full_name or lecturer.username, 'role': 'lecturer'})
+
+    clubs = Club.query.order_by(Club.name.asc()).all()
+    return render_template('manage_clubs.html', clubs=clubs, club_leaders=club_leaders)
+
+@app.route('/club/<string:slug>/manage', methods=['GET', 'POST'])
+@login_required
+def club_manage(slug):
+    """Club leader or lecturer/admin manages the club content."""
+    club = Club.query.filter_by(slug=slug).first_or_404()
+    if not club.can_manage(current_user):
+        abort(403)
+
+    if request.method == 'POST':
+        action = request.form.get('action')
+
+        if action == 'create_post':
+            title = request.form.get('title', '').strip()
+            content = request.form.get('content', '').strip()
+            post_type = request.form.get('post_type', 'announcement')
+            event_date_value = request.form.get('event_date', '').strip()
+
+            if not title or not content:
+                flash('Title and content are required.', 'danger')
+                return redirect(url_for('club_manage', slug=club.slug))
+
+            event_date = datetime.strptime(event_date_value, '%Y-%m-%d') if event_date_value else None
+            post = ClubPost(
+                club_id=club.id,
+                title=title,
+                content=content,
+                post_type=post_type,
+                event_date=event_date,
+                created_by=current_user.id,
+                created_by_role=current_user.role
+            )
+            db.session.add(post)
+            db.session.commit()
+            flash('Club post published successfully.', 'success')
+            return redirect(url_for('club_manage', slug=club.slug))
+
+        elif action == 'update_club':
+            club.description = request.form.get('description', '').strip()
+            club.membership_details = request.form.get('membership_details', '').strip()
+            db.session.commit()
+            flash('Club details updated.', 'success')
+            return redirect(url_for('club_manage', slug=club.slug))
+
+    posts = ClubPost.query.filter_by(club_id=club.id).order_by(ClubPost.created_at.desc()).all()
+    return render_template('club_manage.html', club=club, posts=posts)
+
+@app.route('/student/change-password', methods=['GET', 'POST'])
+@login_required
+def change_student_password():
+    """Student or club leader can change their password."""
+    if current_user.role not in ['student', 'club_leader']:
+        abort(403)
+
+    if request.method == 'POST':
+        current_password = request.form.get('current_password', '')
+        new_password = request.form.get('new_password', '')
+        confirm_password = request.form.get('confirm_password', '')
+
+        if not current_password or not new_password or not confirm_password:
+            flash('All password fields are required.', 'danger')
+            return redirect(url_for('change_student_password'))
+
+        if current_password != current_user.password and not (current_user.password_hash and check_password_hash(current_user.password_hash, current_password)):
+            flash('Current password is incorrect.', 'danger')
+            return redirect(url_for('change_student_password'))
+
+        if new_password != confirm_password:
+            flash('New passwords do not match.', 'danger')
+            return redirect(url_for('change_student_password'))
+
+        if len(new_password) < 6:
+            flash('Password must be at least 6 characters.', 'danger')
+            return redirect(url_for('change_student_password'))
+
+        current_user.password = new_password
+        current_user.password_hash = generate_password_hash(new_password)
+        db.session.commit()
+        flash('Password changed successfully.', 'success')
+        return redirect(url_for('home'))
+
+    return render_template('student_change_password.html')
+
+@app.route('/hero-banner', methods=['GET', 'POST'])
+@login_required
+def hero_banner():
+    """Lecturer/admin can add or update the homepage hero banner."""
+    if current_user.role not in ['lecturer', 'admin']:
+        abort(403)
+
+    if request.method == 'POST':
+        title = request.form.get('title', '').strip()
+        subtitle = request.form.get('subtitle', '').strip()
+        button_text = request.form.get('button_text', 'Explore').strip() or 'Explore'
+        button_link = request.form.get('button_link', '/events-day').strip() or '/events-day'
+        file = request.files.get('image')
+
+        if not title or not subtitle:
+            flash('Title and subtitle are required.', 'danger')
+            return redirect(url_for('hero_banner'))
+
+        filename_saved = None
+        existing = HeroBanner.query.filter_by(active=True).first()
+        if file and allowed_file(file.filename):
+            filename = secure_filename(file.filename)
+            timestamp = datetime.utcnow().strftime('%Y%m%d%H%M%S')
+            filename_saved = f"{timestamp}_{filename}"
+            file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename_saved))
+
+        if existing:
+            existing.title = title
+            existing.subtitle = subtitle
+            existing.button_text = button_text
+            existing.button_link = button_link
+            if filename_saved:
+                existing.image = filename_saved
+            db.session.commit()
+            flash('Hero banner updated successfully.', 'success')
+        else:
+            banner = HeroBanner(
+                title=title,
+                subtitle=subtitle,
+                image=filename_saved,
+                button_text=button_text,
+                button_link=button_link,
+                created_by=current_user.id
+            )
+            db.session.add(banner)
+            db.session.commit()
+            flash('Hero banner created successfully.', 'success')
+
+        return redirect(url_for('home'))
+
+    banner = HeroBanner.query.filter_by(active=True).first()
+    return render_template('hero_banner.html', banner=banner)
+
+@app.route('/student/club-leaders')
+@login_required
+def club_leaders_view():
+    """Students can see club leaders and club details."""
+    clubs = Club.query.order_by(Club.name.asc()).all()
+    return render_template('club_leaders.html', clubs=clubs)
+
 # ==================== ERROR HANDLERS ====================
 
 @app.errorhandler(403)
@@ -553,15 +992,11 @@ def favicon():
 # ==================== INITIALIZE APP ====================
 
 if __name__ == '__main__':
-    # Ensure upload folder exists
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-    
-    # Recreate database tables (drops all existing tables) and insert default lecturer
+
     with app.app_context():
-        db.drop_all()
         db.create_all()
 
-        # Insert default lecturer with requested defaults (id=1)
         if not Lecturer.query.get(1):
             default_lecturer = Lecturer(
                 id=1,
@@ -580,5 +1015,5 @@ if __name__ == '__main__':
             db.session.add(default_lecturer)
             db.session.commit()
             print("✓ Default lecturer created - Username: Lec01, Password: lec@01")
-    
+
     app.run(debug=True)

@@ -24,8 +24,6 @@ class Student(UserMixin, db.Model):
         return f'<Student {self.roll_number}>'
 
     def get_id(self):
-        # Prefix id with role so flask-login can distinguish between
-        # Student and Lecturer records with the same numeric id.
         return f"student-{self.id}"
 
     def is_admin(self):
@@ -53,6 +51,7 @@ class Lecturer(UserMixin, db.Model):
 
     posts = db.relationship('Post', backref='author', lazy=True)
     gallery_images = db.relationship('GalleryImage', backref='uploader', lazy=True)
+    clubs = db.relationship('Club', backref='creator', lazy=True, foreign_keys='Club.created_by')
 
     def __repr__(self):
         return f'<Lecturer {self.employee_id}>'
@@ -64,8 +63,6 @@ class Lecturer(UserMixin, db.Model):
         return self.role in ['admin', 'lecturer']
 
     def get_id(self):
-        # Prefix id with role so flask-login can distinguish between
-        # Lecturer and Student records with the same numeric id.
         return f"lecturer-{self.id}"
 
 
@@ -74,8 +71,8 @@ class Post(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(255), nullable=False)
     content = db.Column(db.Text, nullable=False)
-    category = db.Column(db.String(50), nullable=False)  # Education, Sports, Events
-    cover_image = db.Column(db.String(255))  # filename
+    category = db.Column(db.String(50), nullable=False)
+    cover_image = db.Column(db.String(255))
     date_posted = db.Column(db.DateTime, default=datetime.utcnow)
     author_id = db.Column(db.Integer, db.ForeignKey('lecturers.id'), nullable=False)
     views = db.Column(db.Integer, default=0)
@@ -95,3 +92,103 @@ class GalleryImage(db.Model):
 
     def __repr__(self):
         return f'<GalleryImage {self.filename}>'
+
+
+class GalleryFolder(db.Model):
+    __tablename__ = 'gallery_folders'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(150), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    created_by = db.Column(db.Integer, db.ForeignKey('lecturers.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    images = db.relationship('GalleryFolderImage', backref='folder', lazy=True, cascade='all, delete-orphan')
+
+    def __repr__(self):
+        return f'<GalleryFolder {self.name}>'
+
+
+class GalleryFolderImage(db.Model):
+    __tablename__ = 'gallery_folder_images'
+    id = db.Column(db.Integer, primary_key=True)
+    folder_id = db.Column(db.Integer, db.ForeignKey('gallery_folders.id'), nullable=False)
+    filename = db.Column(db.String(255), nullable=False)
+    caption = db.Column(db.String(255), nullable=True)
+    uploaded_by = db.Column(db.Integer, db.ForeignKey('lecturers.id'), nullable=True)
+    uploaded_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f'<GalleryFolderImage {self.filename}>'
+
+
+class HeroBanner(db.Model):
+    __tablename__ = 'hero_banners'
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    subtitle = db.Column(db.String(300), nullable=False)
+    image = db.Column(db.String(255), nullable=True)
+    button_text = db.Column(db.String(80), default='Explore')
+    button_link = db.Column(db.String(200), default='/events-day')
+    active = db.Column(db.Boolean, default=True)
+    created_by = db.Column(db.Integer, db.ForeignKey('lecturers.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f'<HeroBanner {self.title}>'
+
+
+class Club(db.Model):
+    __tablename__ = 'clubs'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(150), nullable=False, unique=True)
+    slug = db.Column(db.String(120), nullable=False, unique=True)
+    description = db.Column(db.Text, nullable=False)
+    membership_details = db.Column(db.Text, nullable=True)
+    leader_id = db.Column(db.Integer, nullable=False)
+    leader_role = db.Column(db.String(20), default='student')
+    created_by = db.Column(db.Integer, db.ForeignKey('lecturers.id'), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    posts = db.relationship('ClubPost', backref='club', lazy=True, cascade='all, delete-orphan')
+
+    def get_leader(self):
+        if self.leader_role == 'student':
+            return Student.query.get(self.leader_id)
+        return Lecturer.query.get(self.leader_id)
+
+    def can_manage(self, user):
+        if user is None:
+            return False
+        if user.is_admin():
+            return True
+        if user.role == 'lecturer' and self.created_by == user.id:
+            return True
+        if user.role == 'club_leader' and self.leader_role == 'student' and self.leader_id == user.id:
+            return True
+        if user.role == self.leader_role and self.leader_id == user.id:
+            return True
+        return False
+
+    def __repr__(self):
+        return f'<Club {self.name}>'
+
+
+class ClubPost(db.Model):
+    __tablename__ = 'club_posts'
+    id = db.Column(db.Integer, primary_key=True)
+    club_id = db.Column(db.Integer, db.ForeignKey('clubs.id'), nullable=False)
+    title = db.Column(db.String(200), nullable=False)
+    content = db.Column(db.Text, nullable=False)
+    post_type = db.Column(db.String(30), default='announcement')
+    event_date = db.Column(db.DateTime, nullable=True)
+    created_by = db.Column(db.Integer, nullable=False)
+    created_by_role = db.Column(db.String(20), default='student')
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def author(self):
+        if self.created_by_role == 'student':
+            return Student.query.get(self.created_by)
+        return Lecturer.query.get(self.created_by)
+
+    def __repr__(self):
+        return f'<ClubPost {self.title}>'

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="featured-hero-page">
+  <div class="page-intro">
+    <p class="eyebrow">Featured highlight</p>
+    <h1>University Hero Image</h1>
+    <p>Only lecturers and administrators can upload or replace the featured campus image. Students can view the highlighted photo here.</p>
+  </div>
+
+  {% if banner and banner.image %}
+    <div class="featured-hero-image-wrap">
+      <img src="{{ url_for('uploaded_file', filename=banner.image) }}" alt="Featured university hero image" class="featured-hero-image">
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No featured hero image yet</h3>
+      <p>Lecturers can upload a special highlight photo to appear on the homepage.</p>
+    </div>
+  {% endif %}
+
+  {% if current_user.is_authenticated and current_user.role in ['lecturer', 'admin'] %}
+    <div class="upload-section">
+      <h3>Upload Featured Hero Image</h3>
+      <form action="{{ url_for('featured_hero') }}" method="post" enctype="multipart/form-data" class="upload-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Choose photo</label>
+            <input type="file" name="image" accept="image/*" required class="form-control">
+          </div>
+          <div class="form-group">
+            <button type="submit" class="btn">Upload Photo</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

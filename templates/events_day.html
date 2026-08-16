@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="events-day-page">
+  <div class="page-intro">
+    <p class="eyebrow">Daily events</p>
+    <h1>Events for the Day</h1>
+  </div>
+
+  {% if event_posts %}
+    <div class="events-day-list">
+      {% for event in event_posts %}
+        <article class="event-item elite-event-card">
+          <div class="event-date-box">
+            <span>{{ event.event_date.strftime('%d') }}</span>
+            <small>{{ event.event_date.strftime('%b') }}</small>
+          </div>
+          <div class="event-details">
+            <h3>{{ event.title }}</h3>
+            <p>{{ event.content }}</p>
+            <small>Club: {{ event.club.name }}</small>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state-box">
+      <p>No scheduled events available for now.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

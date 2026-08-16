@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="gallery-folder-page">
+  <div class="page-intro">
+    <p class="eyebrow">Memory Booth</p>
+    <h1>{{ folder.name }}</h1>
+    {% if folder.description %}
+      <p>{{ folder.description }}</p>
+    {% endif %}
+    <a href="{{ url_for('gallery') }}" class="btn btn-sm">← Back to gallery</a>
+  </div>
+
+  {% if current_user.is_authenticated and current_user.role in ['lecturer', 'admin'] %}
+    <div class="upload-section">
+      <h3>Upload photos to this folder</h3>
+      <form action="{{ url_for('upload_gallery_folder_images', folder_id=folder.id) }}" method="post" enctype="multipart/form-data" class="upload-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Choose images</label>
+            <input type="file" name="images" accept="image/*" multiple required class="form-control">
+          </div>
+          <div class="form-group">
+            <label>Caption</label>
+            <input type="text" name="caption" placeholder="Optional caption" class="form-control">
+          </div>
+          <div class="form-group">
+            <button type="submit" class="btn">Upload</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  {% endif %}
+
+  {% if images %}
+    <div class="gallery-grid">
+      {% for img in images %}
+        <div class="gallery-item">
+          <a href="{{ url_for('uploaded_file', filename=img.filename) }}" target="_blank">
+            <img src="{{ url_for('uploaded_file', filename=img.filename) }}" alt="{{ img.caption or folder.name }}" loading="lazy">
+          </a>
+          <div class="gallery-info">
+            {% if img.caption %}<p>{{ img.caption }}</p>{% endif %}
+            <small>📅 {{ img.uploaded_at.strftime('%b %d, %Y') }}</small>
+            {% if current_user.is_authenticated and current_user.role in ['student','club_leader','lecturer','admin'] %}
+              <div class="gallery-actions">
+                <a href="{{ url_for('download_image', image_id=img.id) }}" class="btn btn-sm" download>⬇️ Download</a>
+                {% if current_user.role in ['lecturer', 'admin'] %}
+                  <form action="{{ url_for('delete_gallery_folder_image', folder_id=folder.id, image_id=img.id) }}" method="post" onsubmit="return confirm('Delete this folder photo?')">
+                    <button type="submit" class="btn btn-sm btn-danger">🗑 Delete</button>
+                  </form>
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No photos in this folder yet</h3>
+      <p>Upload event photos to populate this album.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

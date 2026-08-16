@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="club-admin-panel">
+  <div class="club-admin-header">
+    <p class="eyebrow">Club management</p>
+    <h1>{{ club.name }}</h1>
+  </div>
+
+  <div class="club-admin-layout">
+    <div class="manage-box">
+      <h2>Create club leader</h2>
+      <form method="post">
+        <input type="hidden" name="action" value="create_leader">
+        <input type="hidden" name="club_id" value="{{ club.id }}">
+        <div class="form-group">
+          <label>Leader name</label>
+          <input type="text" name="leader_name" required>
+        </div>
+        <div class="form-group">
+          <label>Leader role</label>
+          <select name="leader_role">
+            <option value="student">Student</option>
+            <option value="lecturer">Lecturer</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" name="leader_username" required>
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" name="leader_email" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="text" name="leader_password" required>
+        </div>
+        <button type="submit" class="btn">Create & Assign Leader</button>
+      </form>
+    </div>
+
+    <div class="manage-box">
+      <h2>Update club details</h2>
+      <form method="post">
+        <input type="hidden" name="action" value="update_club">
+        <div class="form-group">
+          <label>Description</label>
+          <textarea name="description" rows="5" required>{{ club.description }}</textarea>
+        </div>
+        <div class="form-group">
+          <label>Membership details</label>
+          <textarea name="membership_details" rows="5">{{ club.membership_details or '' }}</textarea>
+        </div>
+        <button type="submit" class="btn">Save Changes</button>
+      </form>
+    </div>
+
+    <div class="manage-box">
+      <h2>Create club post</h2>
+      <form method="post">
+        <input type="hidden" name="action" value="create_post">
+        <div class="form-group">
+          <label>Title</label>
+          <input type="text" name="title" required>
+        </div>
+        <div class="form-group">
+          <label>Post type</label>
+          <select name="post_type">
+            <option value="announcement">Announcement</option>
+            <option value="event">Event</option>
+            <option value="update">Update</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Event date</label>
+          <input type="date" name="event_date">
+        </div>
+        <div class="form-group">
+          <label>Content</label>
+          <textarea name="content" rows="6" required></textarea>
+        </div>
+        <button type="submit" class="btn">Publish Post</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="club-post-list">
+    <h2>Published club updates</h2>
+    {% for post in posts %}
+      <div class="club-post-card">
+        <div class="club-post-meta">
+          <span class="tag">{{ post.post_type|title }}</span>
+          <span>{{ post.created_at.strftime('%b %d, %Y') }}</span>
+        </div>
+        <h3>{{ post.title }}</h3>
+        <p>{{ post.content }}</p>
+      </div>
+    {% else %}
+      <p>No club posts yet.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

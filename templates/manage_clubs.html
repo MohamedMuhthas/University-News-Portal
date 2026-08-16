@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="manage-clubs-page">
+  <div class="page-intro">
+    <p class="eyebrow">Club management</p>
+    <h1>Manage University Clubs</h1>
+    <p>Create clubs, assign leaders, and keep each club’s own content organized.</p>
+  </div>
+
+  <div class="club-form-box">
+    <h2>Create a New Club</h2>
+    <form method="post">
+      <input type="hidden" name="action" value="create_club">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Club name</label>
+          <input type="text" name="name" required>
+        </div>
+        <div class="form-group">
+          <label>Club leader</label>
+          <select name="leader_id" required>
+            <option value="">Select leader</option>
+            {% for leader in club_leaders %}
+              <option value="{{ leader.id }}">{{ leader.name }} ({{ leader.role }})</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group full">
+          <label>Description</label>
+          <textarea name="description" rows="4" required></textarea>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group full">
+          <label>Membership details</label>
+          <textarea name="membership_details" rows="4"></textarea>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group full">
+          <label>Leader type</label>
+          <select name="leader_role">
+            <option value="student">Student</option>
+            <option value="lecturer">Lecturer</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn">Create Club</button>
+    </form>
+  </div>
+
+  <div class="club-list-box">
+    <h2>Existing Clubs</h2>
+    {% for club in clubs %}
+      <div class="club-row">
+        <div>
+          <h3>{{ club.name }}</h3>
+          <p>{{ club.description[:150] }}{% if club.description|length > 150 %}...{% endif %}</p>
+        </div>
+        <div class="club-row-actions">
+          <a href="{{ url_for('club_detail', slug=club.slug) }}" class="btn btn-sm">View</a>
+          <a href="{{ url_for('club_manage', slug=club.slug) }}" class="btn btn-sm">Manage</a>
+        </div>
+      </div>
+    {% else %}
+      <p>No clubs created yet.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

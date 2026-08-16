@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="clubs-page">
+  <div class="page-intro">
+    <p class="eyebrow">Campus life</p>
+    <h1>University Clubs</h1>
+    <p>Discover clubs, leadership teams, and upcoming events happening on campus.</p>
+  </div>
+
+  <div class="club-grid">
+    {% for club in clubs %}
+      <article class="club-card elite-club-card">
+        <div class="club-badge">Club</div>
+        <h3>{{ club.name }}</h3>
+        <p>{{ club.description[:180] }}{% if club.description|length > 180 %}...{% endif %}</p>
+        <div class="club-meta">
+          <span>Leader: {{ club.get_leader().full_name if club.get_leader() else 'Unassigned' }}</span>
+        </div>
+        <a href="{{ url_for('club_detail', slug=club.slug) }}" class="btn btn-sm">View Club</a>
+      </article>
+    {% else %}
+      <div class="empty-club-state">
+        <h3>No clubs available yet</h3>
+        <p>Connect with a lecturer or club representative to create one.</p>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

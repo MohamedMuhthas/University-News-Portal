@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="form-page">
+  <div class="form-card wide">
+    <h1>Create Memory Booth Folder</h1>
+    <p>Create an event album and upload multiple photos inside it.</p>
+    <form method="post">
+      <div class="form-row">
+        <div class="form-group full">
+          <label>Folder name</label>
+          <input type="text" name="name" placeholder="e.g. ICT Fest 2025" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group full">
+          <label>Description</label>
+          <textarea name="description" rows="4" placeholder="Describe the event or folder purpose"></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn primary">Create Folder</button>
+        <a href="{{ url_for('gallery') }}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}
